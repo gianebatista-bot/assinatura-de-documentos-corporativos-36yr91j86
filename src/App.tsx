@@ -6,6 +6,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { AuthProvider } from '@/contexts/AuthContext'
 import Index from './pages/Index'
 import NotFound from './pages/NotFound'
+import { RedefinirSenha } from './pages/RedefinirSenha'
 import Layout from './components/Layout'
 
 const App = () => (
@@ -18,6 +19,7 @@ const App = () => (
           <Route element={<Layout />}>
             <Route path="/" element={<Index />} />
           </Route>
+          <Route path="/redefinir-senha" element={<RedefinirSenha />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </TooltipProvider>

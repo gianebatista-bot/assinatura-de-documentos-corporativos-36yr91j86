@@ -146,9 +146,9 @@ export const LoginView: React.FC<LoginModalProps> = () => {
       setForgotSuccess(true)
       toast.success('Solicitação enviada! Verifique sua caixa de entrada.')
     } catch {
-      // Mesmo em erro ou ausência de SMTP ativo, informamos o fluxo nativo do PB
-      setForgotSuccess(true)
-      toast.info('Instruções registradas no sistema nativo de recuperação.')
+      // Falhou de verdade (e-mail inexistente ou envio indisponível): não
+      // mostrar sucesso falso — avisar para tentar novamente.
+      toast.error('Não foi possível enviar o e-mail de redefinição. Tente novamente.')
     } finally {
       setForgotLoading(false)
     }
