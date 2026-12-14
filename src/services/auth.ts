@@ -1,5 +1,25 @@
 import pb from '@/lib/pocketbase/client'
+import type { RecordAuthResponse } from 'pocketbase'
 import type { User, UserRole } from '@/types'
+
+// Converte um RecordAuthResponse do PocketBase no User da aplicação e grava o
+// token/registro no authStore (o mesmo comportamento de authWithPassword).
+function mapRecordToUser(record: any): User {
+  pb.authStore.save(record.token, record.record)
+  const r = record.record
+  return {
+    id: r.id,
+    email: r.email,
+    name: r.name || r.email,
+    role: (r.role as UserRole) || 'colaborador',
+    cargo: r.cargo || '',
+    setor: r.setor || '',
+    cpf: r.cpf || '',
+    avatar: r.avatar || '',
+    created: r.created,
+    updated: r.updated,
+  }
+}
 
 export const authService = {
   getCurrentUser(): User | null {
@@ -23,19 +43,21 @@ export const authService = {
 
   async login(email: string, pass: string): Promise<User> {
     const authData = await pb.collection('users').authWithPassword(email.trim(), pass)
-    const r = authData.record
-    return {
-      id: r.id,
-      email: r.email,
-      name: r.name || r.email,
-      role: (r.role as UserRole) || 'colaborador',
-      cargo: r.cargo || '',
-      setor: r.setor || '',
-      cpf: r.cpf || '',
-      avatar: r.avatar || '',
-      created: r.created,
-      updated: r.updated,
-    }
+    return mapRecordToUser(authData.record)
+  },
+
+  // Login SEM SENHA do colaborador: rota custom /backend/v1/login-colaborador
+  // (pb_hooks/login_colaborador.pb.js). O backend valida o par e-mail+CPF e
+  // devolve um auth token nativo do PocketBase para o próprio usuário.
+  async loginColaborador(email: string, cpf: string): Promise<User> {
+    const authData = await pb.send('/backend/v1/login-colaborador', {
+      method: 'POST',
+      body: {
+        email: email.trim().toLowerCase(),
+        cpf: cpf.replace(/\D/g, ''),
+      },
+    })
+    return mapRecordToUser(authData as RecordAuthResponse)
   },
 
   logout(): void {
@@ -115,15 +137,22 @@ export const authService = {
 
   async registerColaborador(data: {
     email: string
-    password: string
     name: string
     cpf?: string
     cargo?: string
     setor?: string
   }): Promise<User> {
-    // Forçar estritamente o papel "colaborador" para impedir criação de conta de coordenadora
+    // Forçar estritamente o papel "colaborador" para impedir criação de conta
+    // de coordenadora. O colaborador não usa senha (entra por e-mail+CPF):
+    // uma senha aleatória é gerada aqui apenas para satisfazer o campo
+    // obrigatório do PocketBase — nunca é exibida nem comunicada.
+    const senhaAleatoria =
+      Math.random().toString(36).slice(2) +
+      Math.random().toString(36).slice(2) +
+      Math.random().toString(36).slice(2)
     return this.createUser({
       ...data,
+      password: senhaAleatoria,
       role: 'colaborador',
     })
   },

@@ -7,6 +7,7 @@ interface AuthContextType {
   user: User | null
   loading: boolean
   login: (email: string, pass: string) => Promise<User>
+  loginColaborador: (email: string, cpf: string) => Promise<User>
   logout: () => void
   refreshUser: () => void
   isCoordenadora: boolean
@@ -42,6 +43,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return logged
   }
 
+  // Login sem senha do colaborador: e-mail @prafesta.com.br + CPF.
+  const loginColaborador = async (email: string, cpf: string) => {
+    const logged = await authService.loginColaborador(email, cpf)
+    setUser(logged)
+    return logged
+  }
+
   const logout = () => {
     authService.logout()
     setUser(null)
@@ -55,6 +63,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         loading,
         login,
+        loginColaborador,
         logout,
         refreshUser,
         isCoordenadora,

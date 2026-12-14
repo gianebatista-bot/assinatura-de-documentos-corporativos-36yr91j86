@@ -32,57 +32,86 @@ import {
   User,
   Building2,
   CreditCard,
+  KeyRound,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import prafestaLogo from '@/assets/logo.582f8581-2-88ba8.webp'
 import { InstallAppButton } from '@/components/InstallAppButton'
+
+const DOMINIO_CORPORATIVO = '@prafesta.com.br'
 
 interface LoginModalProps {
   onSuccess?: () => void
 }
 
 export const LoginView: React.FC<LoginModalProps> = () => {
-  const { login } = useAuth()
-  const [activeTab, setActiveTab] = useState<'login' | 'cadastro'>('login')
+  const { login, loginColaborador } = useAuth()
+  const [activeTab, setActiveTab] = useState<'login' | 'cadastro' | 'coordenadora'>('login')
 
-  // Estado do Login
+  // Estado do Login do Colaborador (e-mail + CPF, sem senha)
   const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const [cpf, setCpf] = useState('')
   const [loading, setLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
 
   // Estado do Cadastro de Colaborador
   const [cadNome, setCadNome] = useState('')
   const [cadEmail, setCadEmail] = useState('')
-  const [cadPassword, setCadPassword] = useState('')
-  const [cadPasswordConfirm, setCadPasswordConfirm] = useState('')
   const [cadCpf, setCadCpf] = useState('')
   const [cadSetor, setCadSetor] = useState('')
   const [cadLoading, setCadLoading] = useState(false)
   const [cadError, setCadError] = useState('')
 
-  // Modal de Recuperação de Senha
+  // Estado do Login da Coordenadora (e-mail + senha)
+  const [coordEmail, setCoordEmail] = useState('')
+  const [coordPassword, setCoordPassword] = useState('')
+  const [coordLoading, setCoordLoading] = useState(false)
+  const [coordError, setCoordError] = useState('')
+
+  // Modal de Recuperação de Senha (coordenadora)
   const [modalForgotOpen, setModalForgotOpen] = useState(false)
   const [forgotEmail, setForgotEmail] = useState('')
   const [forgotLoading, setForgotLoading] = useState(false)
   const [forgotSuccess, setForgotSuccess] = useState(false)
 
+  const limparCpf = (valor: string) => valor.replace(/\D/g, '')
+
+  const mascararCpf = (valor: string) => {
+    const d = limparCpf(valor).slice(0, 11)
+    if (d.length <= 3) return d
+    if (d.length <= 6) return `${d.slice(0, 3)}.${d.slice(3)}`
+    if (d.length <= 9) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`
+    return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`
+  }
+
+  // Acesso do COLABORADOR: apenas e-mail corporativo + CPF (sem senha).
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMessage('')
-    if (!email || !password) {
-      setErrorMessage('Por favor, preencha o e-mail e a senha.')
+
+    if (!email.trim() || !cpf.trim()) {
+      setErrorMessage('Informe o e-mail corporativo e o CPF.')
+      return
+    }
+
+    if (!email.trim().toLowerCase().endsWith(DOMINIO_CORPORATIVO)) {
+      setErrorMessage('Use seu e-mail corporativo @prafesta.com.br.')
+      return
+    }
+
+    if (limparCpf(cpf).length !== 11) {
+      setErrorMessage('Informe os 11 dígitos do CPF.')
       return
     }
 
     try {
       setLoading(true)
-      await login(email, password)
+      await loginColaborador(email, cpf)
       toast.success('Login efetuado com sucesso!')
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Falha na autenticação'
-      if (msg.includes('Failed to authenticate') || msg.includes('400')) {
-        setErrorMessage('E-mail ou senha incorretos. Verifique suas credenciais.')
+      const msg = err instanceof Error ? err.message : ''
+      if (msg) {
+        setErrorMessage(msg)
       } else {
         setErrorMessage('Não foi possível conectar ao servidor. Tente novamente.')
       }
@@ -91,39 +120,39 @@ export const LoginView: React.FC<LoginModalProps> = () => {
     }
   }
 
+  // Cadastro de colaborador: sem senha — o acesso é pelo e-mail + CPF.
   const handleCadastroSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setCadError('')
 
-    if (!cadNome.trim() || !cadEmail.trim() || !cadPassword) {
-      setCadError('Preencha os campos obrigatórios (nome, e-mail e senha).')
+    if (!cadNome.trim() || !cadEmail.trim()) {
+      setCadError('Preencha os campos obrigatórios (nome e e-mail).')
       return
     }
 
-    if (cadPassword.length < 8) {
-      setCadError('A senha deve ter no mínimo 8 caracteres.')
+    if (!cadEmail.trim().toLowerCase().endsWith(DOMINIO_CORPORATIVO)) {
+      setCadError('Use seu e-mail corporativo @prafesta.com.br.')
       return
     }
 
-    if (cadPassword !== cadPasswordConfirm) {
-      setCadError('A confirmação de senha não confere.')
+    if (limparCpf(cadCpf).length !== 11) {
+      setCadError('Informe os 11 dígitos do CPF — ele será usado para acessar sua conta.')
       return
     }
 
     try {
       setCadLoading(true)
-      // Cadastra estritamente como "colaborador"
+      // Cadastra estritamente como "colaborador"; senha gerada automaticamente.
       await authService.registerColaborador({
         name: cadNome.trim(),
         email: cadEmail.trim(),
-        password: cadPassword,
-        cpf: cadCpf.trim(),
+        cpf: limparCpf(cadCpf),
         setor: cadSetor.trim(),
       })
 
-      toast.success('Cadastro realizado com sucesso! Conectando sua conta...')
-      // Faz login automático após criar o colaborador
-      await login(cadEmail.trim(), cadPassword)
+      toast.success('Cadastro realizado! Acessando sua área...')
+      // Faz login automático pelo novo caminho (e-mail + CPF).
+      await loginColaborador(cadEmail, cadCpf)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Falha no cadastro'
       if (msg.includes('email') || msg.includes('unique') || msg.includes('400')) {
@@ -133,6 +162,31 @@ export const LoginView: React.FC<LoginModalProps> = () => {
       }
     } finally {
       setCadLoading(false)
+    }
+  }
+
+  // Acesso da COORDENADORA: e-mail + senha, como antes.
+  const handleCoordenadoraSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setCoordError('')
+    if (!coordEmail || !coordPassword) {
+      setCoordError('Por favor, preencha o e-mail e a senha.')
+      return
+    }
+
+    try {
+      setCoordLoading(true)
+      await login(coordEmail, coordPassword)
+      toast.success('Login efetuado com sucesso!')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Falha na autenticação'
+      if (msg.includes('Failed to authenticate') || msg.includes('400')) {
+        setCoordError('E-mail ou senha incorretos. Verifique suas credenciais.')
+      } else {
+        setCoordError('Não foi possível conectar ao servidor. Tente novamente.')
+      }
+    } finally {
+      setCoordLoading(false)
     }
   }
 
@@ -152,6 +206,12 @@ export const LoginView: React.FC<LoginModalProps> = () => {
     } finally {
       setForgotLoading(false)
     }
+  }
+
+  const limparErrosAoTrocarAba = () => {
+    setErrorMessage('')
+    setCadError('')
+    setCoordError('')
   }
 
   return (
@@ -178,18 +238,17 @@ export const LoginView: React.FC<LoginModalProps> = () => {
             <Tabs
               value={activeTab}
               onValueChange={(val) => {
-                setActiveTab(val as 'login' | 'cadastro')
-                setErrorMessage('')
-                setCadError('')
+                setActiveTab(val as 'login' | 'cadastro' | 'coordenadora')
+                limparErrosAoTrocarAba()
               }}
               className="w-full"
             >
-              <TabsList className="grid grid-cols-2 w-full bg-slate-800/80 p-1 rounded-lg">
+              <TabsList className="grid grid-cols-3 w-full bg-slate-800/80 p-1 rounded-lg">
                 <TabsTrigger
                   value="login"
                   className="text-xs font-semibold py-1.5 data-[state=active]:bg-rose-600 data-[state=active]:text-white gap-1.5"
                 >
-                  <LogIn className="w-3.5 h-3.5" /> Entrar
+                  <LogIn className="w-3.5 h-3.5" /> Colaborador
                 </TabsTrigger>
                 <TabsTrigger
                   value="cadastro"
@@ -197,17 +256,23 @@ export const LoginView: React.FC<LoginModalProps> = () => {
                 >
                   <UserPlus className="w-3.5 h-3.5" /> Cadastre-se
                 </TabsTrigger>
+                <TabsTrigger
+                  value="coordenadora"
+                  className="text-xs font-semibold py-1.5 data-[state=active]:bg-rose-600 data-[state=active]:text-white gap-1.5"
+                >
+                  <KeyRound className="w-3.5 h-3.5" /> Coordenadora
+                </TabsTrigger>
               </TabsList>
             </Tabs>
           </CardHeader>
 
           <CardContent className="pt-2">
-            {activeTab === 'login' ? (
+            {activeTab === 'login' && (
               <div>
                 <div className="mb-4">
                   <CardTitle className="text-lg text-white font-bold">Acesse sua conta</CardTitle>
                   <CardDescription className="text-slate-400 text-xs mt-0.5">
-                    Informe seu e-mail e senha de acesso
+                    Informe seu e-mail corporativo e CPF — não precisa de senha
                   </CardDescription>
                 </div>
 
@@ -224,13 +289,19 @@ export const LoginView: React.FC<LoginModalProps> = () => {
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-1.5">
                     <Label htmlFor="email" className="text-xs text-slate-300">
-                      E-mail
+                      E-mail corporativo
                     </Label>
                     <div className="relative">
                       <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                       <Input
                         id="email"
+                        name="email"
                         type="email"
+                        autoComplete="username"
+                        spellCheck={false}
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        enterKeyHint="next"
                         placeholder="seu.nome@prafesta.com.br"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
@@ -241,30 +312,20 @@ export const LoginView: React.FC<LoginModalProps> = () => {
                   </div>
 
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <Label htmlFor="pass" className="text-xs text-slate-300">
-                        Senha de acesso
-                      </Label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setForgotEmail(email)
-                          setForgotSuccess(false)
-                          setModalForgotOpen(true)
-                        }}
-                        className="text-xs text-rose-400 hover:text-rose-300 hover:underline"
-                      >
-                        Esqueceu a senha?
-                      </button>
-                    </div>
+                    <Label htmlFor="cpf" className="text-xs text-slate-300">
+                      CPF
+                    </Label>
                     <div className="relative">
-                      <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                      <CreditCard className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                       <Input
-                        id="pass"
-                        type="password"
-                        placeholder="••••••••"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
+                        id="cpf"
+                        name="cpf"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
+                        placeholder="000.000.000-00"
+                        value={cpf}
+                        onChange={(e) => setCpf(mascararCpf(e.target.value))}
                         className="pl-9 bg-slate-800/80 border-slate-700 text-white placeholder:text-slate-500 text-sm focus-visible:ring-rose-500"
                         required
                       />
@@ -280,14 +341,16 @@ export const LoginView: React.FC<LoginModalProps> = () => {
                   </Button>
                 </form>
               </div>
-            ) : (
+            )}
+
+            {activeTab === 'cadastro' && (
               <div>
                 <div className="mb-4">
                   <CardTitle className="text-lg text-white font-bold">
                     Cadastro de Colaborador
                   </CardTitle>
                   <CardDescription className="text-slate-400 text-xs mt-0.5">
-                    Preencha seus dados para criar seu acesso como colaborador
+                    Preencha seus dados — depois entre com e-mail e CPF, sem senha
                   </CardDescription>
                 </div>
 
@@ -310,6 +373,9 @@ export const LoginView: React.FC<LoginModalProps> = () => {
                       <User className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                       <Input
                         id="cad-nome"
+                        name="name"
+                        type="text"
+                        autoComplete="name"
                         placeholder="Ex: Roberto Silva"
                         value={cadNome}
                         onChange={(e) => setCadNome(e.target.value)}
@@ -327,7 +393,12 @@ export const LoginView: React.FC<LoginModalProps> = () => {
                       <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                       <Input
                         id="cad-email"
+                        name="email"
                         type="email"
+                        autoComplete="username"
+                        spellCheck={false}
+                        autoCapitalize="none"
+                        autoCorrect="off"
                         placeholder="roberto.silva@prafesta.com.br"
                         value={cadEmail}
                         onChange={(e) => setCadEmail(e.target.value)}
@@ -339,16 +410,21 @@ export const LoginView: React.FC<LoginModalProps> = () => {
 
                   <div className="space-y-1">
                     <Label htmlFor="cad-cpf" className="text-xs text-slate-300">
-                      CPF (para registro em assinaturas)
+                      CPF * (usado para acessar sua conta)
                     </Label>
                     <div className="relative">
                       <CreditCard className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                       <Input
                         id="cad-cpf"
+                        name="cpf"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="off"
                         placeholder="000.000.000-00"
                         value={cadCpf}
-                        onChange={(e) => setCadCpf(e.target.value)}
+                        onChange={(e) => setCadCpf(mascararCpf(e.target.value))}
                         className="pl-9 bg-slate-800/80 border-slate-700 text-white placeholder:text-slate-500 text-sm focus-visible:ring-rose-500"
+                        required
                       />
                     </div>
                   </div>
@@ -361,6 +437,9 @@ export const LoginView: React.FC<LoginModalProps> = () => {
                       <Building2 className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                       <Input
                         id="cad-setor"
+                        name="organization"
+                        type="text"
+                        autoComplete="off"
                         placeholder="Produção, Logística, Administrativo..."
                         value={cadSetor}
                         onChange={(e) => setCadSetor(e.target.value)}
@@ -369,43 +448,10 @@ export const LoginView: React.FC<LoginModalProps> = () => {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="space-y-1">
-                      <Label htmlFor="cad-pass" className="text-xs text-slate-300">
-                        Senha * (min. 8)
-                      </Label>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                        <Input
-                          id="cad-pass"
-                          type="password"
-                          placeholder="••••••••"
-                          value={cadPassword}
-                          onChange={(e) => setCadPassword(e.target.value)}
-                          className="pl-9 bg-slate-800/80 border-slate-700 text-white placeholder:text-slate-500 text-xs focus-visible:ring-rose-500"
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1">
-                      <Label htmlFor="cad-pass-conf" className="text-xs text-slate-300">
-                        Confirmar senha *
-                      </Label>
-                      <div className="relative">
-                        <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-                        <Input
-                          id="cad-pass-conf"
-                          type="password"
-                          placeholder="••••••••"
-                          value={cadPasswordConfirm}
-                          onChange={(e) => setCadPasswordConfirm(e.target.value)}
-                          className="pl-9 bg-slate-800/80 border-slate-700 text-white placeholder:text-slate-500 text-xs focus-visible:ring-rose-500"
-                          required
-                        />
-                      </div>
-                    </div>
-                  </div>
+                  <p className="text-[11px] text-slate-400">
+                    Você não cria senha: para acessar depois, informe seu e-mail corporativo e o CPF
+                    cadastrado.
+                  </p>
 
                   <Button
                     type="submit"
@@ -413,6 +459,97 @@ export const LoginView: React.FC<LoginModalProps> = () => {
                     className="w-full bg-rose-600 hover:bg-rose-500 text-white font-semibold py-2 transition-colors mt-3"
                   >
                     {cadLoading ? 'Cadastrando...' : 'Criar Conta de Colaborador'}
+                  </Button>
+                </form>
+              </div>
+            )}
+
+            {activeTab === 'coordenadora' && (
+              <div>
+                <div className="mb-4">
+                  <CardTitle className="text-lg text-white font-bold">
+                    Acesso da Coordenadora
+                  </CardTitle>
+                  <CardDescription className="text-slate-400 text-xs mt-0.5">
+                    Entre com e-mail e senha — uso exclusivo da coordenação
+                  </CardDescription>
+                </div>
+
+                {coordError && (
+                  <Alert
+                    variant="destructive"
+                    className="mb-4 bg-rose-950/70 border-rose-800 text-rose-200 text-xs py-2"
+                  >
+                    <ShieldAlert className="h-4 w-4" />
+                    <AlertDescription>{coordError}</AlertDescription>
+                  </Alert>
+                )}
+
+                <form onSubmit={handleCoordenadoraSubmit} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="coord-email" className="text-xs text-slate-300">
+                      E-mail
+                    </Label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                      <Input
+                        id="coord-email"
+                        name="email"
+                        type="email"
+                        autoComplete="username"
+                        spellCheck={false}
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        enterKeyHint="next"
+                        placeholder="coordenacao@prafesta.com.br"
+                        value={coordEmail}
+                        onChange={(e) => setCoordEmail(e.target.value)}
+                        className="pl-9 bg-slate-800/80 border-slate-700 text-white placeholder:text-slate-500 text-sm focus-visible:ring-rose-500"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="coord-pass" className="text-xs text-slate-300">
+                        Senha de acesso
+                      </Label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForgotEmail(coordEmail)
+                          setForgotSuccess(false)
+                          setModalForgotOpen(true)
+                        }}
+                        className="text-xs text-rose-400 hover:text-rose-300 hover:underline"
+                      >
+                        Esqueceu a senha?
+                      </button>
+                    </div>
+                    <div className="relative">
+                      <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                      <Input
+                        id="coord-pass"
+                        name="password"
+                        type="password"
+                        autoComplete="current-password"
+                        enterKeyHint="done"
+                        placeholder="••••••••"
+                        value={coordPassword}
+                        onChange={(e) => setCoordPassword(e.target.value)}
+                        className="pl-9 bg-slate-800/80 border-slate-700 text-white placeholder:text-slate-500 text-sm focus-visible:ring-rose-500"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    disabled={coordLoading}
+                    className="w-full bg-rose-600 hover:bg-rose-500 text-white font-semibold py-2 transition-colors mt-2"
+                  >
+                    {coordLoading ? 'Entrando...' : 'Entrar como Coordenadora'}
                   </Button>
                 </form>
               </div>
@@ -430,7 +567,7 @@ export const LoginView: React.FC<LoginModalProps> = () => {
         </Card>
       </div>
 
-      {/* Dialog de Recuperação de Senha */}
+      {/* Dialog de Recuperação de Senha (coordenadora) */}
       <Dialog open={modalForgotOpen} onOpenChange={setModalForgotOpen}>
         <DialogContent className="bg-slate-900 border-slate-800 text-white sm:max-w-md">
           <DialogHeader>
