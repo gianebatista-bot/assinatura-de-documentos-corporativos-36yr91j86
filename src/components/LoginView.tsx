@@ -37,8 +37,23 @@ import {
 import { toast } from 'sonner'
 import prafestaLogo from '@/assets/logo.582f8581-2-88ba8.webp'
 import { InstallAppButton } from '@/components/InstallAppButton'
+import { ClientResponseError } from 'pocketbase'
 
 const DOMINIO_CORPORATIVO = '@prafesta.com.br'
+
+// Classifica o erro de login: falha de credencial (o backend respondeu) vs.
+// falha de conexão (a requisição não chegou ao servidor). Evita mostrar
+// "não foi possível conectar ao servidor" para erros que não são de rede.
+function mensagemErroLogin(err: unknown, msgCredencial: string): string {
+  if (err instanceof ClientResponseError && err.status >= 400) {
+    // O backend respondeu — não é problema de conexão.
+    const detalhe = typeof err.response?.message === 'string' ? err.response.message : ''
+    return detalhe || msgCredencial
+  }
+  const msg = err instanceof Error ? err.message : ''
+  if (msg) return msg
+  return 'Não foi possível conectar ao servidor. Tente novamente.'
+}
 
 interface LoginModalProps {
   onSuccess?: () => void
@@ -109,12 +124,9 @@ export const LoginView: React.FC<LoginModalProps> = () => {
       await loginColaborador(email, cpf)
       toast.success('Login efetuado com sucesso!')
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : ''
-      if (msg) {
-        setErrorMessage(msg)
-      } else {
-        setErrorMessage('Não foi possível conectar ao servidor. Tente novamente.')
-      }
+      setErrorMessage(
+        mensagemErroLogin(err, 'E-mail e CPF não correspondem a nenhum colaborador cadastrado.'),
+      )
     } finally {
       setLoading(false)
     }
@@ -179,12 +191,9 @@ export const LoginView: React.FC<LoginModalProps> = () => {
       await login(coordEmail, coordPassword)
       toast.success('Login efetuado com sucesso!')
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Falha na autenticação'
-      if (msg.includes('Failed to authenticate') || msg.includes('400')) {
-        setCoordError('E-mail ou senha incorretos. Verifique suas credenciais.')
-      } else {
-        setCoordError('Não foi possível conectar ao servidor. Tente novamente.')
-      }
+      setCoordError(
+        mensagemErroLogin(err, 'E-mail ou senha incorretos. Verifique suas credenciais.'),
+      )
     } finally {
       setCoordLoading(false)
     }

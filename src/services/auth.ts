@@ -4,9 +4,15 @@ import type { User, UserRole } from '@/types'
 
 // Converte um RecordAuthResponse do PocketBase no User da aplicação e grava o
 // token/registro no authStore (o mesmo comportamento de authWithPassword).
-function mapRecordToUser(record: any): User {
-  pb.authStore.save(record.token, record.record)
-  const r = record.record
+function mapRecordToUser(authData: any): User {
+  // authData é o RecordAuthResponse completo ({ token, record }). Compatível
+  // também com chamadas antigas que passavam apenas o registro do usuário.
+  const record = authData?.record ?? authData
+  if (!record?.id) {
+    throw new Error('Resposta de autenticação inválida do servidor.')
+  }
+  pb.authStore.save(authData.token ?? record.token ?? '', record)
+  const r = record
   return {
     id: r.id,
     email: r.email,
@@ -43,7 +49,9 @@ export const authService = {
 
   async login(email: string, pass: string): Promise<User> {
     const authData = await pb.collection('users').authWithPassword(email.trim(), pass)
-    return mapRecordToUser(authData.record)
+    // authWithPassword devolve o RecordAuthResponse completo ({ token, record });
+    // mapRecordToUser espera exatamente esse formato (grava o token no authStore).
+    return mapRecordToUser(authData)
   },
 
   // Login SEM SENHA do colaborador: rota custom /backend/v1/login-colaborador
