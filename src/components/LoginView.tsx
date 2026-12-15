@@ -34,6 +34,8 @@ import {
   CreditCard,
   KeyRound,
 } from 'lucide-react'
+import { Checkbox } from '@/components/ui/checkbox'
+import { TermoConsentimentoDialog } from '@/components/TermoConsentimento'
 import { toast } from 'sonner'
 import prafestaLogo from '@/assets/logo.582f8581-2-88ba8.webp'
 import { InstallAppButton } from '@/components/InstallAppButton'
@@ -76,6 +78,10 @@ export const LoginView: React.FC<LoginModalProps> = () => {
   const [cadSetor, setCadSetor] = useState('')
   const [cadLoading, setCadLoading] = useState(false)
   const [cadError, setCadError] = useState('')
+  // Aceite do termo de consentimento LGPD: obrigatório para concluir o cadastro.
+  const [cadAceiteLgpd, setCadAceiteLgpd] = useState(false)
+  const [cadErroLgpd, setCadErroLgpd] = useState(false)
+  const [modalTermoLgpdOpen, setModalTermoLgpdOpen] = useState(false)
 
   // Estado do Login da Coordenadora (e-mail + senha)
   const [coordEmail, setCoordEmail] = useState('')
@@ -139,18 +145,31 @@ export const LoginView: React.FC<LoginModalProps> = () => {
 
     if (!cadNome.trim() || !cadEmail.trim()) {
       setCadError('Preencha os campos obrigatórios (nome e e-mail).')
+      setCadErroLgpd(false)
       return
     }
 
     if (!cadEmail.trim().toLowerCase().endsWith(DOMINIO_CORPORATIVO)) {
       setCadError('Use seu e-mail corporativo @prafesta.com.br.')
+      setCadErroLgpd(false)
       return
     }
 
     if (limparCpf(cadCpf).length !== 11) {
       setCadError('Informe os 11 dígitos do CPF — ele será usado para acessar sua conta.')
+      setCadErroLgpd(false)
       return
     }
+
+    // LGPD: sem o aceite do termo, o cadastro não conclui — mensagem clara.
+    if (!cadAceiteLgpd) {
+      setCadErroLgpd(true)
+      setCadError(
+        'Para concluir o cadastro, é necessário aceitar o Termo de Consentimento LGPD (uso e armazenamento de dados pessoais). Marque a caixa de aceite.',
+      )
+      return
+    }
+    setCadErroLgpd(false)
 
     try {
       setCadLoading(true)
@@ -160,6 +179,8 @@ export const LoginView: React.FC<LoginModalProps> = () => {
         email: cadEmail.trim(),
         cpf: limparCpf(cadCpf),
         setor: cadSetor.trim(),
+        lgpd_aceito: true,
+        lgpd_aceito_em: new Date().toISOString(),
       })
 
       toast.success('Cadastro realizado! Acessando sua área...')
@@ -172,6 +193,7 @@ export const LoginView: React.FC<LoginModalProps> = () => {
       } else {
         setCadError(msg)
       }
+      setCadErroLgpd(false)
     } finally {
       setCadLoading(false)
     }
@@ -462,6 +484,55 @@ export const LoginView: React.FC<LoginModalProps> = () => {
                     cadastrado.
                   </p>
 
+                  {/* Termo de consentimento LGPD (obrigatório) */}
+                  <div
+                    className={`rounded-lg border p-3 bg-slate-800/60 ${
+                      cadErroLgpd ? 'border-rose-500' : 'border-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2">
+                      <Checkbox
+                        id="cad-lgpd"
+                        name="lgpd-aceite"
+                        checked={cadAceiteLgpd}
+                        onCheckedChange={(v) => {
+                          setCadAceiteLgpd(v === true)
+                          if (v === true) setCadErroLgpd(false)
+                        }}
+                        aria-describedby={cadErroLgpd ? 'cad-lgpd-erro' : undefined}
+                        className={
+                          cadErroLgpd
+                            ? 'border-rose-500 data-[state=checked]:bg-rose-600 data-[state=checked]:border-rose-600 mt-0.5'
+                            : 'border-slate-500 data-[state=checked]:bg-rose-600 data-[state=checked]:border-rose-600 mt-0.5'
+                        }
+                      />
+                      <div className="space-y-1">
+                        <Label
+                          htmlFor="cad-lgpd"
+                          className="text-xs text-slate-200 font-medium leading-snug cursor-pointer"
+                        >
+                          Li e aceito o{' '}
+                          <button
+                            type="button"
+                            onClick={() => setModalTermoLgpdOpen(true)}
+                            className="text-rose-400 hover:text-rose-300 hover:underline underline-offset-2 font-semibold"
+                          >
+                            Termo de Consentimento LGPD
+                          </button>{' '}
+                          — uso e armazenamento dos meus dados pessoais (nome, e-mail, CPF e setor)
+                          para controle de assinatura de documentos corporativos e treinamentos,
+                          tratados pela PRAFESTA (CNPJ 56.173.131/0001-25), conforme a Lei nº
+                          13.709/2018.
+                        </Label>
+                        {cadErroLgpd && (
+                          <p id="cad-lgpd-erro" className="text-[11px] text-rose-300 font-medium">
+                            É obrigatório aceitar o termo para concluir o cadastro.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
                   <Button
                     type="submit"
                     disabled={cadLoading}
@@ -470,6 +541,11 @@ export const LoginView: React.FC<LoginModalProps> = () => {
                     {cadLoading ? 'Cadastrando...' : 'Criar Conta de Colaborador'}
                   </Button>
                 </form>
+                {/* Texto completo do termo LGPD, aberto a partir do aceite */}
+                <TermoConsentimentoDialog
+                  open={modalTermoLgpdOpen}
+                  onOpenChange={setModalTermoLgpdOpen}
+                />
               </div>
             )}
 

@@ -9,6 +9,8 @@ export interface User {
   setor?: string
   cpf?: string
   avatar?: string
+  lgpd_aceito?: boolean
+  lgpd_aceito_em?: string
   created: string
   updated: string
 }

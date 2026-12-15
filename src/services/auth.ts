@@ -108,6 +108,8 @@ export const authService = {
     cargo?: string
     setor?: string
     cpf?: string
+    lgpd_aceito?: boolean
+    lgpd_aceito_em?: string
   }): Promise<User> {
     const payload = {
       email: data.email.trim(),
@@ -117,6 +119,8 @@ export const authService = {
       role: data.role,
       cargo: data.cargo || '',
       setor: data.setor || '',
+      lgpd_aceito: data.lgpd_aceito === true,
+      lgpd_aceito_em: data.lgpd_aceito_em || '',
       cpf: data.cpf || '',
       emailVisibility: true,
     }
@@ -149,6 +153,8 @@ export const authService = {
     cpf?: string
     cargo?: string
     setor?: string
+    lgpd_aceito?: boolean
+    lgpd_aceito_em?: string
   }): Promise<User> {
     // Forçar estritamente o papel "colaborador" para impedir criação de conta
     // de coordenadora. O colaborador não usa senha (entra por e-mail+CPF):
