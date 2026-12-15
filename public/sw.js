@@ -1,9 +1,20 @@
-// PRAFESTA Service Worker - Cache estático, navegação offline e resiliência
-const CACHE_NAME = 'prafesta-cache-v1'
+// PRAFESTA Service Worker — atualizações imediatas, offline e resiliência
+//
+// Estratégia de cache:
+//   - index.html / navegação: NETWORK-FIRST com cache: 'no-store' (nova publicação
+//     aparece no próximo carregamento; cache só serve como fallback offline).
+//   - JS/CSS sem hash no nome: NETWORK-FIRST (mesmo motivo).
+//   - Assets imutáveis com hash (/assets/arquivo-<hash>.js|css): CACHE-FIRST
+//     (o nome muda a cada build, então nunca ficam obsoletos).
+//   - Demais assets estáticos (ícones, fontes, imagens): STALE-WHILE-REVALIDATE.
+//
+// Atualização: skipWaiting + clients.claim na ativação + limpeza de caches de
+// versões antigas, garantindo que a nova versão assuma sem reinstalar o PWA.
+
+const CACHE_VERSION = 'v2'
+const CACHE_NAME = `prafesta-cache-${CACHE_VERSION}`
 
 const PRECACHE_ASSETS = [
-  '/',
-  '/index.html',
   '/manifest.webmanifest',
   '/favicon.svg',
   '/favicon.ico',
@@ -15,7 +26,7 @@ const PRECACHE_ASSETS = [
   '/offline.html',
 ]
 
-// Instalação do Service Worker e precache
+// Instalação: precache do shell e ativação imediata (skipWaiting)
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
@@ -29,109 +40,131 @@ self.addEventListener('install', (event) => {
   )
 })
 
-// Ativação e limpeza de versões antigas do cache
+// Ativação: remove TODA versão antiga do cache e assume o controle das abas abertas
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => {
-        return Promise.all(
-          keys.map((key) => {
-            if (key !== CACHE_NAME) {
-              return caches.delete(key)
-            }
-          }),
+      .then((keys) =>
+        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))),
+      )
+      .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then((clients) => {
+        clients.forEach((client) =>
+          client.postMessage({ type: 'SW_ACTIVATED', version: CACHE_VERSION }),
         )
-      })
-      .then(() => self.clients.claim()),
+      }),
   )
 })
 
-// Interceptação de requisições de rede
+// Mensagens da página (botão "Atualizar agora")
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting()
+  }
+})
+
+// Arquivo Vite imutável: /assets/index-Cj4x9f.js, /assets/vendor-Ab12cd34.css ...
+function isHashedAsset(url) {
+  return /^\/assets\/.+[-.][A-Za-z0-9_-]{6,}\.(js|mjs|css|woff2?)$/.test(url.pathname)
+}
+
+function isNavigationRequest(request) {
+  return request.mode === 'navigate'
+}
+
+function isDocumentLike(url) {
+  return url.pathname === '/' || url.pathname === '/index.html' || url.pathname.endsWith('.html')
+}
+
+async function networkFirstNavigation(request) {
+  try {
+    // cache: 'no-store' ignora o cache HTTP do navegador para index.html,
+    // garantindo que uma nova publicação chegue no próximo carregamento.
+    const response = await fetch(request, { cache: 'no-store' })
+    if (response && response.status === 200 && response.type === 'basic') {
+      const cache = await caches.open(CACHE_NAME)
+      cache.put(request, response.clone())
+    }
+    return response
+  } catch (err) {
+    const cached = (await caches.match(request)) || (await caches.match('/index.html'))
+    if (cached) return cached
+    const offline = await caches.match('/offline.html')
+    if (offline) return offline
+    return new Response(
+      '<h1>PRAFESTA — Sem Conexão</h1><p>Conecte-se à internet para acessar o portal de assinaturas corporativas.</p>',
+      { headers: { 'Content-Type': 'text/html; charset=utf-8' }, status: 503 },
+    )
+  }
+}
+
+async function networkFirst(request) {
+  try {
+    const response = await fetch(request, { cache: 'no-store' })
+    if (response && response.status === 200) {
+      const cache = await caches.open(CACHE_NAME)
+      cache.put(request, response.clone())
+    }
+    return response
+  } catch (err) {
+    const cached = await caches.match(request)
+    if (cached) return cached
+    return Response.error()
+  }
+}
+
+async function cacheFirstImmutable(request) {
+  const cached = await caches.match(request)
+  if (cached) return cached
+  const response = await fetch(request)
+  if (response && response.status === 200) {
+    const cache = await caches.open(CACHE_NAME)
+    cache.put(request, response.clone())
+  }
+  return response
+}
+
+async function staleWhileRevalidate(request) {
+  const cached = await caches.match(request)
+  const network = fetch(request)
+    .then((response) => {
+      if (response && response.status === 200) {
+        caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()))
+      }
+      return response
+    })
+    .catch(() => undefined)
+  return cached || (await network) || Response.error()
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request
   const url = new URL(request.url)
 
-  // Apenas métodos GET
-  if (request.method !== 'GET') {
+  // Apenas GET, mesma origem (cross-origin nunca é interceptado)
+  if (request.method !== 'GET' || url.origin !== self.location.origin) {
     return
   }
 
-  // Ignorar chamadas da API do PocketBase e skip.js para não cachear respostas de autenticação / assinaturas
-  if (
-    url.pathname.startsWith('/api/') ||
-    url.hostname.includes('pocketbase') ||
-    url.pathname.includes('/skip.js')
-  ) {
+  // Ignorar API do PocketBase e skip.js (respostas de auth/assinatura nunca em cache)
+  if (url.pathname.startsWith('/api/') || url.pathname.includes('/skip.js')) {
     return
   }
 
-  // Requisição de Navegação de página (HTML principal)
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          // Clona a resposta no cache para a próxima navegação
-          if (response && response.status === 200) {
-            const copy = response.clone()
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy))
-          }
-          return response
-        })
-        .catch(async () => {
-          // Se falhou por estar offline, tenta entregar a página em cache ou a tela amigável offline
-          const cachedResponse = await caches.match(request)
-          if (cachedResponse) {
-            return cachedResponse
-          }
-          const indexResponse = await caches.match('/index.html')
-          if (indexResponse) {
-            return indexResponse
-          }
-          const offlinePage = await caches.match('/offline.html')
-          if (offlinePage) {
-            return offlinePage
-          }
-          return new Response(
-            '<h1>PRAFESTA — Sem Conexão</h1><p>Conecte-se à internet para acessar o portal de assinaturas corporativas.</p>',
-            { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
-          )
-        }),
-    )
+  // Navegação / documentos HTML: NETWORK-FIRST (obrigatório para receber a versão nova)
+  if (isNavigationRequest(request) || isDocumentLike(url)) {
+    event.respondWith(networkFirstNavigation(request))
     return
   }
 
-  // Para outros assets estáticos (CSS, JS, WebP, PNG, fontes)
-  event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      if (cachedResponse) {
-        // Stale-while-revalidate em segundo plano para manter assets atualizados
-        fetch(request)
-          .then((networkResponse) => {
-            if (networkResponse && networkResponse.status === 200) {
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, networkResponse))
-            }
-          })
-          .catch(() => {
-            /* Silently ignore offline network update errors */
-          })
-        return cachedResponse
-      }
+  // Assets imutáveis com hash: CACHE-FIRST
+  if (isHashedAsset(url)) {
+    event.respondWith(cacheFirstImmutable(request))
+    return
+  }
 
-      return fetch(request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const copy = networkResponse.clone()
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy))
-          }
-          return networkResponse
-        })
-        .catch(() => {
-          // Fallback para imagens
-          if (request.destination === 'image') {
-            return caches.match('/icons/icon-192x192.png')
-          }
-        })
-    }),
-  )
+  // Demais assets estáticos (ícones, fontes, imagens): STALE-WHILE-REVALIDATE
+  event.respondWith(staleWhileRevalidate(request))
 })

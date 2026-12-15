@@ -8,6 +8,7 @@ import Index from './pages/Index'
 import NotFound from './pages/NotFound'
 import { RedefinirSenha } from './pages/RedefinirSenha'
 import Layout from './components/Layout'
+import { PwaUpdateBanner } from '@/components/PwaUpdateBanner'
 
 const App = () => (
   <BrowserRouter>
@@ -22,6 +23,7 @@ const App = () => (
           <Route path="/redefinir-senha" element={<RedefinirSenha />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        <PwaUpdateBanner />
       </TooltipProvider>
     </AuthProvider>
   </BrowserRouter>
