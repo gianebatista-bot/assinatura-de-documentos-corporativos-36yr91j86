@@ -84,11 +84,6 @@ export const ColaboradorDashboard: React.FC<ColaboradorDashboardProps> = ({
     return d.status === filtroStatus
   })
 
-  const isDocIA = (d: DocumentoComStatus) => Boolean(d.codigo && /TI-IA/i.test(d.codigo))
-  const docsIA = filtrados.filter(isDocIA)
-  const docsGerais = filtrados.filter((d) => !isDocIA(d))
-  const ordenados = [...docsGerais, ...docsIA]
-
   const totalAssinados = documentos.filter((d) => d.status === 'assinado').length
   const totalPendentes = documentos.filter((d) => d.status !== 'assinado').length
   const totalTreinamentos = documentos.filter((d) => d.meuTreinamento?.aprovado).length
@@ -257,149 +252,140 @@ export const ColaboradorDashboard: React.FC<ColaboradorDashboardProps> = ({
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {ordenados.map((doc, idx) => {
+          {filtrados.map((doc) => {
             const isAssinado = doc.status === 'assinado'
             const isTreinamentoConcluido = Boolean(doc.meuTreinamento?.aprovado)
-            const primeiroIA = isDocIA(doc) && (idx === 0 || !isDocIA(ordenados[idx - 1]))
-            const cabecalho = primeiroIA ? (
-              <h2 className="col-span-full text-sm font-bold uppercase tracking-wide text-slate-700 border-b border-slate-200 pb-2 mt-4">
-                Uso de Inteligência Artificial
-              </h2>
-            ) : null
 
             return (
-              <React.Fragment key={doc.id}>
-                {cabecalho}
-                <Card
-                  key={doc.id}
-                  onClick={() => onSelecionarDocumento(doc.id)}
-                  className={`border transition-all hover:shadow-md cursor-pointer flex flex-col justify-between ${
-                    isAssinado
-                      ? 'border-emerald-200 bg-white hover:border-emerald-400'
-                      : 'border-slate-200 bg-white hover:border-rose-400'
-                  }`}
-                >
-                  <div>
-                    <CardHeader className="pb-3">
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
-                          {doc.codigo || 'DOC-PRAFESTA'}
-                        </span>
+              <Card
+                key={doc.id}
+                onClick={() => onSelecionarDocumento(doc.id)}
+                className={`border transition-all hover:shadow-md cursor-pointer flex flex-col justify-between ${
+                  isAssinado
+                    ? 'border-emerald-200 bg-white hover:border-emerald-400'
+                    : 'border-slate-200 bg-white hover:border-rose-400'
+                }`}
+              >
+                <div>
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
+                        {doc.codigo || 'DOC-PRAFESTA'}
+                      </span>
 
-                        {/* Badge de Status (formulários de consulta: sem assinatura/treinamento) */}
-                        {doc.somente_leitura ? (
-                          <Badge
-                            variant="outline"
-                            className="border-slate-300 text-slate-600 bg-slate-50 gap-1 text-[11px]"
-                          >
-                            <Eye className="w-3 h-3" /> Consulta
-                          </Badge>
-                        ) : isAssinado ? (
-                          <Badge className="bg-emerald-600 text-white gap-1 text-[11px]">
-                            <CheckCircle2 className="w-3 h-3" /> Assinado
-                          </Badge>
-                        ) : isTreinamentoConcluido ? (
-                          <Badge className="bg-blue-600 text-white gap-1 text-[11px]">
-                            <ShieldCheck className="w-3 h-3" /> Treinado (Pendente Assinatura)
-                          </Badge>
-                        ) : (
-                          <Badge
-                            variant="outline"
-                            className="border-amber-400 text-amber-700 bg-amber-50 gap-1 text-[11px]"
-                          >
-                            <Clock className="w-3 h-3" /> Pendente
-                          </Badge>
-                        )}
-                      </div>
-
-                      <CardTitle className="text-base font-bold text-slate-900 leading-snug line-clamp-2">
-                        {doc.titulo}
-                      </CardTitle>
-                      {doc.subtitulo && (
-                        <CardDescription className="text-xs line-clamp-1 mt-1">
-                          {doc.subtitulo}
-                        </CardDescription>
+                      {/* Badge de Status (formulários de consulta: sem assinatura/treinamento) */}
+                      {doc.somente_leitura ? (
+                        <Badge
+                          variant="outline"
+                          className="border-slate-300 text-slate-600 bg-slate-50 gap-1 text-[11px]"
+                        >
+                          <Eye className="w-3 h-3" /> Consulta
+                        </Badge>
+                      ) : isAssinado ? (
+                        <Badge className="bg-emerald-600 text-white gap-1 text-[11px]">
+                          <CheckCircle2 className="w-3 h-3" /> Assinado
+                        </Badge>
+                      ) : isTreinamentoConcluido ? (
+                        <Badge className="bg-blue-600 text-white gap-1 text-[11px]">
+                          <ShieldCheck className="w-3 h-3" /> Treinado (Pendente Assinatura)
+                        </Badge>
+                      ) : (
+                        <Badge
+                          variant="outline"
+                          className="border-amber-400 text-amber-700 bg-amber-50 gap-1 text-[11px]"
+                        >
+                          <Clock className="w-3 h-3" /> Pendente
+                        </Badge>
                       )}
-                    </CardHeader>
-
-                    <CardContent className="space-y-3 pb-3">
-                      <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
-                        {doc.ementa ||
-                          'Documento institucional oficial de compliance e normas internas.'}
-                      </p>
-
-                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-                        <span>
-                          Rev: <strong>{doc.revisao || 'Edição 2026'}</strong>
-                        </span>
-                        <span>
-                          Data Base: <strong>{doc.data_publicacao || 'Janeiro de 2026'}</strong>
-                        </span>
-                      </div>
-
-                      {/* Detalhes de Assinatura se houver */}
-                      {isAssinado && doc.minhaAssinatura && (
-                        <div className="p-2 bg-emerald-50 rounded border border-emerald-200 text-[11px] text-emerald-900 space-y-1">
-                          <div>
-                            Assinado em{' '}
-                            <strong>
-                              {new Date(doc.minhaAssinatura.data_hora).toLocaleDateString('pt-BR')}
-                            </strong>
-                          </div>
-                          {doc.minhaAssinatura.instagram && (
-                            <div className="flex items-center gap-1 text-[10px] text-pink-700 font-mono">
-                              <Instagram className="w-3 h-3 text-pink-600" />
-                              <span>Instagram: {doc.minhaAssinatura.instagram}</span>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </CardContent>
-                  </div>
-
-                  <CardFooter className="pt-3 border-t bg-slate-50/50 flex flex-col gap-2">
-                    <div className="w-full flex items-center justify-between gap-2">
-                      <Button
-                        size="sm"
-                        className="bg-slate-900 hover:bg-slate-800 text-white text-xs flex-1 gap-1.5"
-                      >
-                        <BookOpen className="w-3.5 h-3.5" />
-                        {doc.somente_leitura
-                          ? 'Consultar'
-                          : isAssinado
-                            ? 'Visualizar Documento'
-                            : 'Ler e Assinar'}
-                      </Button>
                     </div>
 
-                    {/* Botões de Download direto se já assinado/treinado */}
-                    {(isAssinado || isTreinamentoConcluido) && (
-                      <div className="w-full flex items-center gap-1.5">
-                        {isTreinamentoConcluido && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={(e) => handleBaixarCertificado(doc, e)}
-                            className="flex-1 text-[11px] border-blue-200 text-blue-700 hover:bg-blue-50 h-8 gap-1"
-                          >
-                            <Award className="w-3 h-3" /> Certificado
-                          </Button>
-                        )}
-                        {isAssinado && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={(e) => handleBaixarDocAssinado(doc, e)}
-                            className="flex-1 text-[11px] border-emerald-200 text-emerald-700 hover:bg-emerald-50 h-8 gap-1"
-                          >
-                            <Download className="w-3 h-3" /> Doc Assinado
-                          </Button>
+                    <CardTitle className="text-base font-bold text-slate-900 leading-snug line-clamp-2">
+                      {doc.titulo}
+                    </CardTitle>
+                    {doc.subtitulo && (
+                      <CardDescription className="text-xs line-clamp-1 mt-1">
+                        {doc.subtitulo}
+                      </CardDescription>
+                    )}
+                  </CardHeader>
+
+                  <CardContent className="space-y-3 pb-3">
+                    <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
+                      {doc.ementa ||
+                        'Documento institucional oficial de compliance e normas internas.'}
+                    </p>
+
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                      <span>
+                        Rev: <strong>{doc.revisao || 'Edição 2026'}</strong>
+                      </span>
+                      <span>
+                        Data Base: <strong>{doc.data_publicacao || 'Janeiro de 2026'}</strong>
+                      </span>
+                    </div>
+
+                    {/* Detalhes de Assinatura se houver */}
+                    {isAssinado && doc.minhaAssinatura && (
+                      <div className="p-2 bg-emerald-50 rounded border border-emerald-200 text-[11px] text-emerald-900 space-y-1">
+                        <div>
+                          Assinado em{' '}
+                          <strong>
+                            {new Date(doc.minhaAssinatura.data_hora).toLocaleDateString('pt-BR')}
+                          </strong>
+                        </div>
+                        {doc.minhaAssinatura.instagram && (
+                          <div className="flex items-center gap-1 text-[10px] text-pink-700 font-mono">
+                            <Instagram className="w-3 h-3 text-pink-600" />
+                            <span>Instagram: {doc.minhaAssinatura.instagram}</span>
+                          </div>
                         )}
                       </div>
                     )}
-                  </CardFooter>
-                </Card>
-              </React.Fragment>
+                  </CardContent>
+                </div>
+
+                <CardFooter className="pt-3 border-t bg-slate-50/50 flex flex-col gap-2">
+                  <div className="w-full flex items-center justify-between gap-2">
+                    <Button
+                      size="sm"
+                      className="bg-slate-900 hover:bg-slate-800 text-white text-xs flex-1 gap-1.5"
+                    >
+                      <BookOpen className="w-3.5 h-3.5" />
+                      {doc.somente_leitura
+                        ? 'Consultar'
+                        : isAssinado
+                          ? 'Visualizar Documento'
+                          : 'Ler e Assinar'}
+                    </Button>
+                  </div>
+
+                  {/* Botões de Download direto se já assinado/treinado */}
+                  {(isAssinado || isTreinamentoConcluido) && (
+                    <div className="w-full flex items-center gap-1.5">
+                      {isTreinamentoConcluido && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={(e) => handleBaixarCertificado(doc, e)}
+                          className="flex-1 text-[11px] border-blue-200 text-blue-700 hover:bg-blue-50 h-8 gap-1"
+                        >
+                          <Award className="w-3 h-3" /> Certificado
+                        </Button>
+                      )}
+                      {isAssinado && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={(e) => handleBaixarDocAssinado(doc, e)}
+                          className="flex-1 text-[11px] border-emerald-200 text-emerald-700 hover:bg-emerald-50 h-8 gap-1"
+                        >
+                          <Download className="w-3 h-3" /> Doc Assinado
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                </CardFooter>
+              </Card>
             )
           })}
         </div>
