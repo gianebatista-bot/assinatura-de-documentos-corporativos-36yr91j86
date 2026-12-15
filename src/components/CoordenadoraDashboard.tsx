@@ -459,7 +459,14 @@ export const CoordenadoraDashboard: React.FC<CoordenadoraDashboardProps> = ({
                       </TableCell>
 
                       <TableCell>
-                        {item.status === 'assinado' ? (
+                        {item.documento.somente_leitura ? (
+                          <Badge
+                            variant="outline"
+                            className="border-slate-300 text-slate-600 bg-slate-50 text-[10px] gap-1"
+                          >
+                            <Eye className="w-3 h-3" /> Documento de consulta
+                          </Badge>
+                        ) : item.status === 'assinado' ? (
                           <Badge className="bg-emerald-600 text-white text-[10px] gap-1">
                             <CheckCircle2 className="w-3 h-3" /> Assinado
                           </Badge>
