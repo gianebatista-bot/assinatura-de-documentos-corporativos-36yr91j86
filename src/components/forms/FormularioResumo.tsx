@@ -1,7 +1,6 @@
 import { mascararCPF } from '@/lib/utils'
-import { gerarHTMLFormularioAdmissao } from '@/lib/formulariosAdmissaoDoc'
+import { gerarHTMLFormularioAdmissao, calcularTotalVT } from '@/lib/formulariosAdmissaoDoc'
 import { baixarArquivoHTML } from '@/lib/documentGenerators'
-import { calcularTotalVT } from '@/lib/formulariosAdmissaoDoc'
 import type { DadosFRH024, DadosFRH028 } from '@/lib/formulariosAdmissao'
 import type { FormularioAdmissaoRegistro } from '@/types'
 

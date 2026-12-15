@@ -20,6 +20,27 @@ function esc(v: string | undefined | null): string {
     .replace(/"/g, '&quot;')
 }
 
+/**
+ * Soma os valores de tarifa dos dois trajetos do FRH-028 e devolve o total
+ * formatado em pt-BR (ex.: "12,50"). Aceita vírgula decimal e ignora valores
+ * vazios ou inválidos.
+ */
+export function calcularTotalVT(dados: Record<string, unknown>): string {
+  const d = (dados || {}) as unknown as DadosFRH028
+  const valores = [...(d.trajeto_ida || []), ...(d.trajeto_volta || [])]
+    .map((l) =>
+      String(l?.valor_tarifa ?? '')
+        .trim()
+        .replace(',', '.'),
+    )
+    .map((v) => v.replace(/[^\d.]/g, ''))
+    .filter((v) => v !== '')
+    .map(Number)
+    .filter((n) => Number.isFinite(n))
+  const total = valores.reduce((acc, n) => acc + n, 0)
+  return total.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
 function v(dados: Record<string, unknown>, campo: string): string {
   const val = dados[campo]
   if (val === undefined || val === null) return ''

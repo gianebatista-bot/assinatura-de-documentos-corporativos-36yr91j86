@@ -22,10 +22,15 @@ function mapRegistro(r: any): FormularioAdmissaoRegistro {
 }
 
 export const formularioAdmissaoService = {
-  /** Lista os formulários do colaborador logado. */
-  async listarMeus(): Promise<FormularioAdmissaoRegistro[]> {
+  /**
+   * Lista os formulários do colaborador logado. Aceita o id do usuário
+   * (padrão dos demais serviços do app); quando omitido, usa a sessão atual.
+   */
+  async listarMeus(usuarioId?: string): Promise<FormularioAdmissaoRegistro[]> {
+    const alvo = usuarioId || pb.authStore.record?.id
+    if (!alvo) throw new Error('Sessão expirada. Faça login novamente.')
     const records = await pb.collection('formularios_admissao').getFullList({
-      filter: `colaborador = "${pb.authStore.record?.id}"`,
+      filter: `colaborador = "${alvo}"`,
       sort: 'created',
     })
     return records.map(mapRegistro)

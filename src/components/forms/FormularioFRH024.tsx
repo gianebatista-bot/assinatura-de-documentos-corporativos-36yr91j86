@@ -1,5 +1,6 @@
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { mascararCPF } from '@/lib/utils'
 import type { DadosFRH024 } from '@/lib/formulariosAdmissao'
 
 interface Props {
@@ -252,7 +253,6 @@ export function FormularioFRH024({ dados, setCampo, setDependente, desabilitado 
   )
 }
 
-import { mascararCPF } from '@/lib/utils'
 function mascararCpfSeguro(v: string): string {
   try {
     return mascararCPF(v)
