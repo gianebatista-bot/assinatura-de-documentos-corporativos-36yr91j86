@@ -37,6 +37,7 @@ import {
   Building,
   ShieldCheck,
   Instagram,
+  Eye,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import prafestaLogo from '@/assets/logo.582f8581-2-88ba8.webp'
@@ -285,8 +286,15 @@ export const ColaboradorDashboard: React.FC<ColaboradorDashboardProps> = ({
                           {doc.codigo || 'DOC-PRAFESTA'}
                         </span>
 
-                        {/* Badge de Status */}
-                        {isAssinado ? (
+                        {/* Badge de Status (formulários de consulta: sem assinatura/treinamento) */}
+                        {doc.somente_leitura ? (
+                          <Badge
+                            variant="outline"
+                            className="border-slate-300 text-slate-600 bg-slate-50 gap-1 text-[11px]"
+                          >
+                            <Eye className="w-3 h-3" /> Consulta
+                          </Badge>
+                        ) : isAssinado ? (
                           <Badge className="bg-emerald-600 text-white gap-1 text-[11px]">
                             <CheckCircle2 className="w-3 h-3" /> Assinado
                           </Badge>
@@ -356,7 +364,11 @@ export const ColaboradorDashboard: React.FC<ColaboradorDashboardProps> = ({
                         className="bg-slate-900 hover:bg-slate-800 text-white text-xs flex-1 gap-1.5"
                       >
                         <BookOpen className="w-3.5 h-3.5" />
-                        {isAssinado ? 'Visualizar Documento' : 'Ler e Assinar'}
+                        {doc.somente_leitura
+                          ? 'Consultar'
+                          : isAssinado
+                            ? 'Visualizar Documento'
+                            : 'Ler e Assinar'}
                       </Button>
                     </div>
 

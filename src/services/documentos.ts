@@ -39,6 +39,7 @@ export const documentoService = {
       perguntas_quiz: parseJsonField<PerguntaQuiz[]>(r.perguntas_quiz, []),
       ativo: Boolean(r.ativo),
       ordem: Number(r.ordem) || 0,
+      somente_leitura: Boolean(r.somente_leitura),
       created: r.created,
       updated: r.updated,
     }))
@@ -61,6 +62,7 @@ export const documentoService = {
       perguntas_quiz: parseJsonField<PerguntaQuiz[]>(r.perguntas_quiz, []),
       ativo: Boolean(r.ativo),
       ordem: Number(r.ordem) || 0,
+      somente_leitura: Boolean(r.somente_leitura),
       created: r.created,
       updated: r.updated,
     }

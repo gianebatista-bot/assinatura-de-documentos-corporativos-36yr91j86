@@ -550,14 +550,24 @@ export const CoordenadoraDashboard: React.FC<CoordenadoraDashboardProps> = ({
                       <span className="text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
                         {d.codigo || 'DOC'}
                       </span>
-                      <Badge
-                        variant={d.ativo ? 'default' : 'secondary'}
-                        className={
-                          d.ativo ? 'bg-emerald-600 text-white text-[10px]' : 'text-[10px]'
-                        }
-                      >
-                        {d.ativo ? 'Ativo' : 'Inativo'}
-                      </Badge>
+                      <div className="flex items-center gap-1">
+                        {d.somente_leitura && (
+                          <Badge
+                            variant="outline"
+                            className="border-slate-300 text-slate-600 bg-slate-50 text-[10px] gap-1"
+                          >
+                            <Eye className="w-3 h-3" /> Consulta
+                          </Badge>
+                        )}
+                        <Badge
+                          variant={d.ativo ? 'default' : 'secondary'}
+                          className={
+                            d.ativo ? 'bg-emerald-600 text-white text-[10px]' : 'text-[10px]'
+                          }
+                        >
+                          {d.ativo ? 'Ativo' : 'Inativo'}
+                        </Badge>
+                      </div>
                     </div>
                     <CardTitle className="text-base font-bold text-slate-900 leading-snug">
                       {d.titulo}

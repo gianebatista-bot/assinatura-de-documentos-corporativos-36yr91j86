@@ -44,6 +44,7 @@ export interface Documento {
   perguntas_quiz?: PerguntaQuiz[]
   ativo: boolean
   ordem?: number
+  somente_leitura?: boolean
   created: string
   updated: string
 }
