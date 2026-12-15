@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T19:11:33.356Z",
+  "generatedAt": "2026-12-15T19:20:38.920Z",
   "collections": [
     {
       "name": "users",
@@ -29,21 +29,29 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "role",
           "type": "select",
           "required": false,
           "system": false,
-          "selectValues": ["coordenadora", "colaborador"]
+          "selectValues": [
+            "coordenadora",
+            "colaborador"
+          ]
         },
         {
           "name": "cpf",
@@ -175,14 +183,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "somente_leitura",
@@ -191,7 +204,9 @@
           "system": false
         }
       ],
-      "indexes": ["CREATE INDEX idx_docs_ativo ON documentos (ativo, ordem)"]
+      "indexes": [
+        "CREATE INDEX idx_docs_ativo ON documentos (ativo, ordem)"
+      ]
     },
     {
       "name": "assinaturas",
@@ -271,14 +286,19 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         },
         {
           "name": "instagram",
@@ -287,7 +307,9 @@
           "system": false
         }
       ],
-      "indexes": ["CREATE INDEX idx_ass_colab_doc ON assinaturas (colaborador, documento)"]
+      "indexes": [
+        "CREATE INDEX idx_ass_colab_doc ON assinaturas (colaborador, documento)"
+      ]
     },
     {
       "name": "treinamentos",
@@ -361,17 +383,24 @@
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate"]
+          "autodateTriggers": [
+            "onCreate"
+          ]
         },
         {
           "name": "updated",
           "type": "autodate",
           "required": false,
           "system": false,
-          "autodateTriggers": ["onCreate", "onUpdate"]
+          "autodateTriggers": [
+            "onCreate",
+            "onUpdate"
+          ]
         }
       ],
-      "indexes": ["CREATE INDEX idx_trein_colab_doc ON treinamentos (colaborador, documento)"]
+      "indexes": [
+        "CREATE INDEX idx_trein_colab_doc ON treinamentos (colaborador, documento)"
+      ]
     }
   ]
 }
