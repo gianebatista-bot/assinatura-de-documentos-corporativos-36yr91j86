@@ -104,3 +104,22 @@ export interface DocumentoComStatus extends Documento {
   meuTreinamento?: Treinamento | null
   status: 'pendente' | 'treinamento_concluido' | 'assinado'
 }
+
+// ------------------------------------------------------------------
+// Formulários de Admissão (FRH-024 / FRH-028) — collection
+// "formularios_admissao" (migration 0027)
+// ------------------------------------------------------------------
+export interface FormularioAdmissaoRegistro {
+  id: string
+  colaborador: string
+  codigo_formulario: string
+  titulo_formulario: string
+  dados_preenchidos: Record<string, unknown>
+  data_hora_assinatura: string
+  nome_colaborador?: string
+  cpf_colaborador?: string
+  email_colaborador?: string
+  setor_colaborador?: string
+  created: string
+  updated: string
+}

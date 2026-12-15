@@ -32,6 +32,10 @@ import {
 } from '@/components/ui/select'
 import { Input } from '@/components/ui/input'
 import { GestaoColaboradores } from './GestaoColaboradores'
+import { FormulariosAdmissaoCoordenadora } from './FormulariosAdmissaoCoordenadora'
+import { formularioAdmissaoService } from '@/services/formulariosAdmissao'
+import type { FormularioAdmissaoRegistro } from '@/types'
+import { ClipboardList } from 'lucide-react'
 import { PublicarDocumentoView } from './PublicarDocumentoView'
 import {
   gerarHTMLDocumentoAssinado,
@@ -70,6 +74,7 @@ export const CoordenadoraDashboard: React.FC<CoordenadoraDashboardProps> = ({
   const [assinaturas, setAssinaturas] = useState<Assinatura[]>([])
   const [treinamentos, setTreinamentos] = useState<Treinamento[]>([])
   const [usuarios, setUsuarios] = useState<User[]>([])
+  const [formAdmissao, setFormAdmissao] = useState<FormularioAdmissaoRegistro[]>([])
   const [loading, setLoading] = useState(true)
 
   // Sub-telas de Coordenadora
@@ -84,16 +89,18 @@ export const CoordenadoraDashboard: React.FC<CoordenadoraDashboardProps> = ({
   const carregarTudo = async () => {
     try {
       setLoading(true)
-      const [docs, ass, tr, us] = await Promise.all([
+      const [docs, ass, tr, us, fa] = await Promise.all([
         documentoService.listAll(false),
         assinaturaService.listAll(),
         treinamentoService.listAll(),
         authService.listUsers(),
+        formularioAdmissaoService.listarTodos(),
       ])
       setDocumentos(docs)
       setAssinaturas(ass)
       setTreinamentos(tr)
       setUsuarios(us)
+      setFormAdmissao(fa)
     } catch (err) {
       toast.error('Erro ao carregar dados da coordenação.')
       console.error(err)
@@ -319,7 +326,7 @@ export const CoordenadoraDashboard: React.FC<CoordenadoraDashboardProps> = ({
 
       {/* Tabs de Controle: Matriz de Assinaturas | Gestão de Documentos | Gestão de Colaboradores */}
       <Tabs defaultValue="matriz" className="w-full">
-        <TabsList className="grid grid-cols-3 w-full bg-slate-100 p-1 rounded-xl h-auto">
+        <TabsList className="grid grid-cols-4 w-full bg-slate-100 p-1 rounded-xl h-auto">
           <TabsTrigger
             value="matriz"
             className="py-2.5 text-xs md:text-sm font-semibold data-[state=active]:bg-white data-[state=active]:text-slate-900 gap-2"
@@ -340,6 +347,13 @@ export const CoordenadoraDashboard: React.FC<CoordenadoraDashboardProps> = ({
           >
             <Users className="w-4 h-4" />
             3. Gestão de Colaboradores
+          </TabsTrigger>
+          <TabsTrigger
+            value="formularios"
+            className="py-2.5 text-xs md:text-sm font-semibold data-[state=active]:bg-white data-[state=active]:text-slate-900 gap-2"
+          >
+            <ClipboardList className="w-4 h-4" />
+            4. Formulários de Admissão
           </TabsTrigger>
         </TabsList>
 
@@ -630,6 +644,11 @@ export const CoordenadoraDashboard: React.FC<CoordenadoraDashboardProps> = ({
         {/* ABA 3: GESTÃO DE COLABORADORES */}
         <TabsContent value="colaboradores" className="mt-6">
           <GestaoColaboradores usuarios={usuarios} onRecarregar={carregarTudo} />
+        </TabsContent>
+
+        {/* ABA 4: FORMULÁRIOS DE ADMISSÃO RECEBIDOS */}
+        <TabsContent value="formularios" className="mt-6">
+          <FormulariosAdmissaoCoordenadora registros={formAdmissao} usuarios={usuarios} />
         </TabsContent>
       </Tabs>
     </div>

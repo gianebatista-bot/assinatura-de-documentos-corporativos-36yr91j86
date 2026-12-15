@@ -41,6 +41,9 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import prafestaLogo from '@/assets/logo.582f8581-2-88ba8.webp'
+import { formularioAdmissaoService } from '@/services/formulariosAdmissao'
+import { FormulariosAdmissaoSection } from '@/components/FormulariosAdmissao'
+import type { FormularioAdmissaoRegistro } from '@/types'
 
 interface ColaboradorDashboardProps {
   usuario: User
@@ -55,6 +58,7 @@ export const ColaboradorDashboard: React.FC<ColaboradorDashboardProps> = ({
   const [loading, setLoading] = useState(true)
   const [busca, setBusca] = useState('')
   const [filtroStatus, setFiltroStatus] = useState<string>('todos')
+  const [formAdmissao, setFormAdmissao] = useState<FormularioAdmissaoRegistro[]>([])
 
   const carregarDocumentos = async () => {
     try {
@@ -69,8 +73,18 @@ export const ColaboradorDashboard: React.FC<ColaboradorDashboardProps> = ({
     }
   }
 
+  const carregarFormAdmissao = async () => {
+    try {
+      const regs = await formularioAdmissaoService.listarMeus(usuario.id)
+      setFormAdmissao(regs)
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
   useEffect(() => {
     carregarDocumentos()
+    carregarFormAdmissao()
   }, [usuario.id])
 
   const filtrados = documentos.filter((d) => {
@@ -160,6 +174,13 @@ export const ColaboradorDashboard: React.FC<ColaboradorDashboardProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Formulários de Admissão (seção própria, separada dos documentos corporativos) */}
+      <FormulariosAdmissaoSection
+        usuario={usuario}
+        registros={formAdmissao}
+        onAtualizar={carregarFormAdmissao}
+      />
 
       {/* Cards de Resumo */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

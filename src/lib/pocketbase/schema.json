@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T19:48:48.319Z",
+  "generatedAt": "2026-12-15T20:40:00.568Z",
   "collections": [
     {
       "name": "users",
@@ -372,6 +372,91 @@
         }
       ],
       "indexes": ["CREATE INDEX idx_trein_colab_doc ON treinamentos (colaborador, documento)"]
+    },
+    {
+      "name": "formularios_admissao",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && (@request.auth.role = 'coordenadora' || colaborador = @request.auth.id)",
+        "view": "@request.auth.id != '' && (@request.auth.role = 'coordenadora' || colaborador = @request.auth.id)",
+        "create": "@request.auth.id != '' && colaborador = @request.auth.id",
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "colaborador",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "codigo_formulario",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "titulo_formulario",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "dados_preenchidos",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "data_hora_assinatura",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "nome_colaborador",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cpf_colaborador",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "email_colaborador",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "setor_colaborador",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_form_adm_colab_cod ON formularios_admissao (colaborador, codigo_formulario)"
+      ]
     }
   ]
 }
