@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-15T19:01:30.796Z",
+  "generatedAt": "2026-12-15T19:04:05.333Z",
   "collections": [
     {
       "name": "users",
@@ -183,6 +183,12 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "somente_leitura",
+          "type": "bool",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": ["CREATE INDEX idx_docs_ativo ON documentos (ativo, ordem)"]
