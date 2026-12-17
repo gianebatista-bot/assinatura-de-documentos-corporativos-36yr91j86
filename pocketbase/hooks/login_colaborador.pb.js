@@ -1,8 +1,9 @@
 // Hook de login sem senha para COLABORADORES.
 //
 // Regra de negócio (pedido do usuário): o colaborador entra informando apenas
-// e-mail corporativo (@prafesta.com.br) e CPF. O par e-mail+CPF é validado no
-// backend contra o cadastro — nenhuma senha é exposta ou consultada aqui.
+// e-mail e CPF — qualquer e-mail válido é aceito, sem restrição de domínio.
+// O par e-mail+CPF é validado no backend contra o cadastro — nenhuma senha é
+// exposta ou consultada aqui.
 //
 // Segurança:
 // - A coleção "users" é do tipo auth (autentica por e-mail+senha); este hook
@@ -10,7 +11,7 @@
 //   (record.newAuthToken()) para o registro encontrado, exatamente como a rota
 //   system de auth-with-password faz para credenciais válidas. O token é válido
 //   e renewável normalmente pelo SDK no frontend.
-// - E-mail precisa terminar com @prafesta.com.br (case-insensitive).
+// - O e-mail pode ser de qualquer domínio (deve ser um e-mail válido).
 // - CPF é comparado apenas pelos dígitos (sem máscara), tanto no que chega
 //   quanto no que está cadastrado.
 // - Contas com papel "coordenadora" são RECUSADAS neste caminho: elas entram
@@ -28,14 +29,14 @@ routerAdd(
       .toLowerCase()
     const cpf = String(info.body.cpf ?? '')
 
-    const EMAIL_DOMAIN = '@prafesta.com.br'
-
     if (!email || !cpf) {
-      throw new BadRequestError('Informe o e-mail corporativo e o CPF.')
+      throw new BadRequestError('Informe o e-mail e o CPF.')
     }
 
-    if (!email.endsWith(EMAIL_DOMAIN)) {
-      throw new BadRequestError('Use seu e-mail corporativo @prafesta.com.br.')
+    // Qualquer e-mail válido é aceito (pedido do usuário) — sem restrição de
+    // domínio. A identificação do colaborador é o par e-mail+CPF.
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new BadRequestError('Informe um e-mail válido.')
     }
 
     const cpfDigitos = cpf.replace(/\D/g, '')

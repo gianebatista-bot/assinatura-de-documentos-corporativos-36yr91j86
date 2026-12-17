@@ -41,7 +41,7 @@ import prafestaLogo from '@/assets/logo.582f8581-2-88ba8.webp'
 import { InstallAppButton } from '@/components/InstallAppButton'
 import { ClientResponseError } from 'pocketbase'
 
-const DOMINIO_CORPORATIVO = '@prafesta.com.br'
+const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 // Classifica o erro de login: falha de credencial (o backend respondeu) vs.
 // falha de conexão (a requisição não chegou ao servidor). Evita mostrar
@@ -105,18 +105,18 @@ export const LoginView: React.FC<LoginModalProps> = () => {
     return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`
   }
 
-  // Acesso do COLABORADOR: apenas e-mail corporativo + CPF (sem senha).
+  // Acesso do COLABORADOR: e-mail (qualquer domínio) + CPF (sem senha).
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMessage('')
 
     if (!email.trim() || !cpf.trim()) {
-      setErrorMessage('Informe o e-mail corporativo e o CPF.')
+      setErrorMessage('Informe o e-mail e o CPF.')
       return
     }
 
-    if (!email.trim().toLowerCase().endsWith(DOMINIO_CORPORATIVO)) {
-      setErrorMessage('Use seu e-mail corporativo @prafesta.com.br.')
+    if (!RE_EMAIL.test(email.trim().toLowerCase())) {
+      setErrorMessage('Informe um e-mail válido.')
       return
     }
 
@@ -149,8 +149,8 @@ export const LoginView: React.FC<LoginModalProps> = () => {
       return
     }
 
-    if (!cadEmail.trim().toLowerCase().endsWith(DOMINIO_CORPORATIVO)) {
-      setCadError('Use seu e-mail corporativo @prafesta.com.br.')
+    if (!RE_EMAIL.test(cadEmail.trim().toLowerCase())) {
+      setCadError('Informe um e-mail válido.')
       setCadErroLgpd(false)
       return
     }
@@ -303,7 +303,7 @@ export const LoginView: React.FC<LoginModalProps> = () => {
                 <div className="mb-4">
                   <CardTitle className="text-lg text-white font-bold">Acesse sua conta</CardTitle>
                   <CardDescription className="text-slate-400 text-xs mt-0.5">
-                    Informe seu e-mail corporativo e CPF — não precisa de senha
+                    Informe seu e-mail e CPF — não precisa de senha
                   </CardDescription>
                 </div>
 
@@ -320,7 +320,7 @@ export const LoginView: React.FC<LoginModalProps> = () => {
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-1.5">
                     <Label htmlFor="email" className="text-xs text-slate-300">
-                      E-mail corporativo
+                      E-mail
                     </Label>
                     <div className="relative">
                       <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
@@ -333,7 +333,7 @@ export const LoginView: React.FC<LoginModalProps> = () => {
                         autoCapitalize="none"
                         autoCorrect="off"
                         enterKeyHint="next"
-                        placeholder="seu.nome@prafesta.com.br"
+                        placeholder="seu@email.com.br"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         className="pl-9 bg-slate-800/80 border-slate-700 text-white placeholder:text-slate-500 text-sm focus-visible:ring-rose-500"
@@ -430,7 +430,7 @@ export const LoginView: React.FC<LoginModalProps> = () => {
                         spellCheck={false}
                         autoCapitalize="none"
                         autoCorrect="off"
-                        placeholder="roberto.silva@prafesta.com.br"
+                        placeholder="Ex: roberto.silva@email.com.br"
                         value={cadEmail}
                         onChange={(e) => setCadEmail(e.target.value)}
                         className="pl-9 bg-slate-800/80 border-slate-700 text-white placeholder:text-slate-500 text-sm focus-visible:ring-rose-500"
@@ -480,8 +480,7 @@ export const LoginView: React.FC<LoginModalProps> = () => {
                   </div>
 
                   <p className="text-[11px] text-slate-400">
-                    Você não cria senha: para acessar depois, informe seu e-mail corporativo e o CPF
-                    cadastrado.
+                    Você não cria senha: para acessar depois, informe o e-mail e o CPF cadastrados.
                   </p>
 
                   {/* Termo de consentimento LGPD (obrigatório) */}
