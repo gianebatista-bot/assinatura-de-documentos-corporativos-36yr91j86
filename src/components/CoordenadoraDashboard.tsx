@@ -127,7 +127,10 @@ export const CoordenadoraDashboard: React.FC<CoordenadoraDashboardProps> = ({
     trMap.set(`${t.colaborador}_${t.documento}`, t)
   })
 
-  // Apenas usuários do perfil colaborador para a matriz
+  // A matriz inclui TODOS os usuários: quem assina aparece, inclusive
+  // coordenadores (Giane, Talitha, Vagner) — o filtro antigo por role os
+  // escondia mesmo depois de assinar. O contador de cards segue contando
+  // apenas colaboradores.
   const apenasColaboradores = usuarios.filter((u) => u.role === 'colaborador')
 
   // Gerar linhas da Matriz
@@ -142,7 +145,7 @@ export const CoordenadoraDashboard: React.FC<CoordenadoraDashboardProps> = ({
   const matriz: MatrizLinha[] = []
   const docsAtivos = documentos.filter((d) => d.ativo)
 
-  apenasColaboradores.forEach((colab) => {
+  usuarios.forEach((colab) => {
     docsAtivos.forEach((doc) => {
       const ass = assMap.get(`${colab.id}_${doc.id}`) || null
       const tr = trMap.get(`${colab.id}_${doc.id}`) || null
