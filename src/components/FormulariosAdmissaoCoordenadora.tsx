@@ -23,8 +23,10 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { mascararCPF } from '@/lib/utils'
 import { baixarFormularioAssinado, ResumoRegistro } from '@/components/forms/FormularioResumo'
+import { baixarZip, sanitizarNomeArquivo } from '@/lib/zipDownload'
+import { gerarHTMLFormularioAdmissao, calcularTotalVT } from '@/lib/formulariosAdmissaoDoc'
 import type { FormularioAdmissaoRegistro, User } from '@/types'
-import { ClipboardList, Download, Search, FileText, User as UserIcon } from 'lucide-react'
+import { ClipboardList, Download, Search, FileText, User as UserIcon, Loader2 } from 'lucide-react'
 
 interface Props {
   registros: FormularioAdmissaoRegistro[]
@@ -34,8 +36,38 @@ interface Props {
 export function FormulariosAdmissaoCoordenadora({ registros, usuarios }: Props) {
   const { toast } = useToast()
   const [busca, setBusca] = useState('')
+  const [baixandoTodos, setBaixandoTodos] = useState(false)
 
   const nomeDe = (id: string) => usuarios.find((u) => u.id === id)?.name
+
+  // Download em lote: um ZIP com o documento assinado de todos os registros.
+  const handleBaixarTodos = async () => {
+    if (registros.length === 0) return
+    setBaixandoTodos(true)
+    try {
+      const arquivos = registros.map((r) => ({
+        nome: `${sanitizarNomeArquivo(r.codigo_formulario)}_${sanitizarNomeArquivo(r.nome_colaborador || 'colaborador')}_${sanitizarNomeArquivo(r.id)}.html`,
+        html: gerarHTMLFormularioAdmissao(r.codigo_formulario, r.dados_preenchidos || {}, {
+          nomeColaborador: r.nome_colaborador || '',
+          cpfColaborador: r.cpf_colaborador || '',
+          setorColaborador: r.setor_colaborador || '',
+          data_hora_assinatura: r.data_hora_assinatura,
+          dataAssinaturaPorExtenso: new Date(r.data_hora_assinatura).toLocaleDateString('pt-BR', {
+            timeZone: 'America/Sao_Paulo',
+            day: '2-digit',
+            month: 'long',
+            year: 'numeric',
+          }),
+          totalVt: calcularTotalVT(r.dados_preenchidos || {}),
+          registroId: r.id,
+        }),
+      }))
+      const hoje = new Date().toISOString().slice(0, 10)
+      await baixarZip(arquivos, `prafesta-formularios-admissao-${hoje}.zip`, toast)
+    } finally {
+      setBaixandoTodos(false)
+    }
+  }
 
   const filtrados = useMemo(() => {
     const q = busca.trim().toLowerCase()
@@ -64,15 +96,36 @@ export function FormulariosAdmissaoCoordenadora({ registros, usuarios }: Props) 
               assinatura.
             </CardDescription>
           </div>
-          <div className="relative w-full sm:w-72">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <Input
-              placeholder="Buscar por colaborador ou código..."
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              className="pl-9 bg-white border-slate-300 text-xs"
-              aria-label="Buscar formulários de admissão"
-            />
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
+            <div className="relative w-full sm:w-72">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Input
+                placeholder="Buscar por colaborador ou código..."
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                className="pl-9 bg-white border-slate-300 text-xs"
+                aria-label="Buscar formulários de admissão"
+              />
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-9 text-xs gap-1.5 border-emerald-300 text-emerald-800 hover:bg-emerald-50 font-semibold whitespace-nowrap"
+              disabled={registros.length === 0 || baixandoTodos}
+              title={
+                registros.length === 0
+                  ? 'Nenhum formulário assinado para baixar'
+                  : `Baixar todos os ${registros.length} formulários assinados em um único ZIP`
+              }
+              onClick={handleBaixarTodos}
+            >
+              {baixandoTodos ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Download className="w-3.5 h-3.5" />
+              )}
+              {baixandoTodos ? 'Gerando ZIP...' : 'Baixar todos'}
+            </Button>
           </div>
         </div>
       </CardHeader>

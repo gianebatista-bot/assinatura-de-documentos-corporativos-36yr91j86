@@ -57,9 +57,11 @@ import {
   TrendingUp,
   FileCheck2,
   Instagram,
+  Loader2,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import prafestaLogo from '@/assets/logo.582f8581-2-88ba8.webp'
+import { baixarZip, sanitizarNomeArquivo } from '@/lib/zipDownload'
 
 interface CoordenadoraDashboardProps {
   usuario: User
@@ -203,6 +205,58 @@ export const CoordenadoraDashboard: React.FC<CoordenadoraDashboardProps> = ({
     const nomeSanitizado = `${item.colaborador.name.replace(/\s+/g, '_')}_${item.documento.titulo.slice(0, 20).replace(/\s+/g, '_')}`
     baixarArquivoHTML(`prafesta-certificado-${nomeSanitizado}.html`, html)
     toast.success(`Certificado de ${item.colaborador.name} emitido com sucesso!`)
+  }
+
+  const [baixandoTodosDocs, setBaixandoTodosDocs] = useState(false)
+
+  // Download em lote de documentos corporativos assinados: gera um ZIP com o
+  // documento assinado de cada colaborador das linhas informadas da matriz.
+  // `docIdFixo` nomeia o ZIP quando o lote é de um único documento.
+  const baixarEmLote = async (linhas: MatrizLinha[], docIdFixo?: string) => {
+    const assinados = linhas.filter((m) => m.assinatura)
+    if (assinados.length === 0) {
+      toast.info('Nenhum colaborador assinou este documento ainda.')
+      return
+    }
+    setBaixandoTodosDocs(true)
+    try {
+      const arquivos = assinados.map((m) => ({
+        nome: `${sanitizarNomeArquivo(m.documento.codigo || 'DOC')}_${sanitizarNomeArquivo(m.colaborador.name)}_${sanitizarNomeArquivo(m.assinatura!.id)}.html`,
+        html: gerarHTMLDocumentoAssinado({
+          documento: m.documento,
+          assinatura: m.assinatura!,
+          usuario: m.colaborador,
+          treinamento: m.treinamento,
+        }),
+      }))
+      const hoje = new Date().toISOString().slice(0, 10)
+      const docFixo = docIdFixo ? documentos.find((d) => d.id === docIdFixo) : undefined
+      const sufixo = docFixo
+        ? sanitizarNomeArquivo(docFixo.codigo || docFixo.titulo)
+        : `todos-documentos_${hoje}`
+      await baixarZip(
+        arquivos,
+        `prafesta-assinados-${sufixo}${docFixo ? `-${hoje}` : ''}.zip`,
+        (o) => toast.success(o.title, { description: o.description }),
+      )
+    } finally {
+      setBaixandoTodosDocs(false)
+    }
+  }
+
+  // Baixar todos os assinados de UM documento específico (usado na aba 2).
+  const handleBaixarTodosDoc = (docId: string) => {
+    const doc = documentos.find((d) => d.id === docId)
+    if (!doc) return
+    const temAssinados = matriz.some((m) => m.documento.id === docId && m.assinatura)
+    if (!temAssinados) {
+      toast.info('Nenhum colaborador assinou este documento ainda.')
+      return
+    }
+    void baixarEmLote(
+      matriz.filter((m) => m.documento.id === docId),
+      docId,
+    )
   }
 
   if (modoPublicar) {
@@ -397,6 +451,31 @@ export const CoordenadoraDashboard: React.FC<CoordenadoraDashboardProps> = ({
                   <SelectItem value="pendente">Pendente</SelectItem>
                 </SelectContent>
               </Select>
+
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-9 text-xs gap-1.5 border-emerald-300 text-emerald-800 hover:bg-emerald-50 font-semibold whitespace-nowrap"
+                disabled={baixandoTodosDocs || matrizFiltrada.every((m) => !m.assinatura)}
+                title={
+                  matrizFiltrada.some((m) => m.assinatura)
+                    ? `Baixar ${matrizFiltrada.filter((m) => m.assinatura).length} documento(s) assinado(s) em um único ZIP`
+                    : 'Nenhuma assinatura encontrada para o filtro atual'
+                }
+                onClick={() =>
+                  void baixarEmLote(
+                    matrizFiltrada.filter((m) => m.assinatura),
+                    docSelecionadoId === 'todos' ? undefined : docSelecionadoId,
+                  )
+                }
+              >
+                {baixandoTodosDocs ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Download className="w-3.5 h-3.5" />
+                )}
+                {baixandoTodosDocs ? 'Gerando ZIP...' : 'Baixar todos'}
+              </Button>
             </div>
           </div>
 
@@ -623,6 +702,15 @@ export const CoordenadoraDashboard: React.FC<CoordenadoraDashboardProps> = ({
                     className="text-xs flex-1 gap-1 border-slate-300"
                   >
                     <Eye className="w-3.5 h-3.5" /> Visualizar
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleBaixarTodosDoc(d.id)}
+                    title="Baixar todos os assinados deste documento em um único ZIP"
+                    className="text-xs flex-1 gap-1 border-emerald-300 text-emerald-800 hover:bg-emerald-50"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Baixar todos
                   </Button>
                   <Button
                     variant="outline"
